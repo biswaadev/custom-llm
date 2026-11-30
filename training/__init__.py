@@ -2,4 +2,4 @@
 checkpointing, resume. CPU smoke test first, then Modal GPU runs.
 """
 
-__all__ = ["trainer", "scheduler", "checkpoint", "losses"]
+__all__ = ["train", "trainer", "scheduler", "checkpoint", "losses"]

@@ -50,8 +50,8 @@ jobs:
           modal run modal_app.py train \
             --stage ${{ inputs.stage }} \
             --max-minutes ${{ inputs.max_minutes }} \
-            ${{ (contains('true', inputs.resume) && '--resume') || '' }}
+            ${{ inputs.resume == 'true' && '--resume' || '' }}
         env:
           LLM_GPU: ${{ inputs.gpu }}
-          # Guardrail: refuse GPUs larger than T4 unless explicitly allowed.
-          ALLOW_LARGE_GPU: "1"
+          # Guardrail: modal_app.py defaults to T4 and requires ALLOW_LARGE_GPU=1
+          # for larger GPUs. Not set here so cost control is enforced by the app.
