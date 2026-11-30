@@ -22,6 +22,10 @@ from pathlib import Path
 
 import yaml
 
+# Allow `from data....` imports when this script is executed directly
+# (e.g. `python scripts/prepare_data.py`).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from data.cleaning import CleaningConfig, clean_documents
 from data.sources import get_stage_sources, total_items_for_stage
 from data.splits import (
