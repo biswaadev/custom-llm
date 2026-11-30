@@ -18,7 +18,6 @@ from model.norms import LayerNorm, RMSNorm, build_norm
 from model.rope import RotaryEmbedding
 from model.transformer import GPTLikeTransformer
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

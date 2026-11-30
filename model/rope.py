@@ -12,6 +12,8 @@ Advantages over learned/sinusoidal positions:
 
 from __future__ import annotations
 
+from typing import cast
+
 import torch
 from torch import nn
 
@@ -62,8 +64,14 @@ class RotaryEmbedding(nn.Module):
                 f"offset+seq_len ({offset + seq_len}) exceeds max_seq_len ({self.max_seq_len}); "
                 "increase max_seq_len or reduce sequence length."
             )
-        cos = self.cos_cached[:, :, offset : offset + seq_len, :]  # (1,1,seq,D)
-        sin = self.sin_cached[:, :, offset : offset + seq_len, :]
+        # Registered buffers are typed as Tensor | Module by mypy; cast to
+        # Tensor so they can be indexed/sliced.
+        cos = cast(torch.Tensor, self.cos_cached)[
+            :, :, offset : offset + seq_len, :
+        ]  # (1,1,seq,D)
+        sin = cast(torch.Tensor, self.sin_cached)[
+            :, :, offset : offset + seq_len, :
+        ]
 
         q_rope = q * cos + self._rotate_half(q) * sin
         k_rope = k * cos + self._rotate_half(k) * sin

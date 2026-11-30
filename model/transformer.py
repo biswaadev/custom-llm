@@ -7,6 +7,8 @@ Causal mask is built once per sequence length and reused across blocks.
 
 from __future__ import annotations
 
+from typing import cast
+
 import torch
 from torch import nn
 
@@ -31,7 +33,11 @@ class GPTLikeTransformer(nn.Module):
         self.ln_f = build_norm(config.d_model, config.norm, config.norm_eps, bias=config.bias)
 
         # Output head: tied to token embedding if weight_tying.
-        head_weight = self.tok_emb.embedding.weight if config.weight_tying else None
+        head_weight: nn.Parameter | None = (
+            cast(nn.Parameter, self.tok_emb.embedding.weight)
+            if config.weight_tying
+            else None
+        )
         self.lm_head = LMHead(
             d_model=config.d_model,
             vocab_size=config.vocab_size,
