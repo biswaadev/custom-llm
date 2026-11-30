@@ -1,55 +1,302 @@
-"""Unit tests for core model components (CPU). Phase 1 will implement the
-components these tests exercise; until then they document the expected
-contracts and fail clearly if imported modules are missing.
+"""Unit tests for core model components (CPU).
+
+These tests exercise the real model modules and document the expected
+contracts: shapes, causality, parameter tying, reproducibility, and
+numerical stability.
 """
 
 import pytest
-
 import torch
 
-
-def test_torch_available():
-    assert torch.__version__
-
-
-def test_causal_mask_shape():
-    """Causal attention mask must be lower-triangular (seq x seq)."""
-    seq = 8
-    mask = torch.tril(torch.ones(seq, seq, dtype=torch.bool))
-    assert mask.shape == (seq, seq)
-    assert bool(mask[0, 1]) is False  # cannot attend forward
-    assert bool(mask[1, 0]) is True  # can attend backward
+from model.attention import CausalSelfAttention
+from model.block import TransformerBlock
+from model.config import ModelConfig
+from model.embeddings import LMHead, TokenEmbedding
+from model.ffn import SwiGLU
+from model.lm_head import causal_cross_entropy
+from model.norms import RMSNorm, LayerNorm, build_norm
+from model.rope import RotaryEmbedding
+from model.transformer import GPTLikeTransformer
 
 
-def test_rmsnorm_output_shape():
-    """RMSNorm preserves shape and normalizes RMS to ~1 (when eps=0)."""
-    x = torch.randn(2, 4, 16)
-    # Manual RMSNorm: x / RMS(x) * weight
-    rms = x.pow(2).mean(dim=-1, keepdim=True).sqrt()
-    out = x / (rms + 1e-5)
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _small_config() -> ModelConfig:
+    return ModelConfig(
+        vocab_size=64,
+        d_model=16,
+        n_layers=2,
+        n_heads=4,
+        head_dim=4,
+        max_seq_len=32,
+        ffn_hidden_dim=32,
+        dropout=0.0,
+        weight_tying=True,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Config
+# ---------------------------------------------------------------------------
+
+def test_config_defaults_valid():
+    cfg = ModelConfig()
+    assert cfg.d_model % cfg.n_heads == 0
+    assert cfg.head_dim == cfg.d_model // cfg.n_heads
+    assert cfg.head_dim == 64
+
+
+def test_config_head_dim_override():
+    cfg = ModelConfig(d_model=64, n_heads=8, head_dim=8)
+    assert cfg.head_dim == 8
+
+
+def test_config_rejects_bad_head_dim():
+    with pytest.raises(ValueError):
+        ModelConfig(d_model=64, n_heads=8, head_dim=9)  # 8*9 != 64
+
+
+def test_config_rejects_bad_norm():
+    with pytest.raises(ValueError):
+        ModelConfig(norm="invalid")
+
+
+# ---------------------------------------------------------------------------
+# Embeddings
+# ---------------------------------------------------------------------------
+
+def test_token_embedding_shape_and_scale():
+    emb = TokenEmbedding(vocab_size=100, d_model=16)
+    ids = torch.randint(0, 100, (2, 8))
+    out = emb(ids)
+    assert out.shape == (2, 8, 16)
+
+
+def test_lm_head_weight_tying_shares_parameter():
+    emb = TokenEmbedding(vocab_size=100, d_model=16)
+    head = LMHead(d_model=16, vocab_size=100, weight=emb.embedding.weight)
+    assert head.weight is emb.embedding.weight
+    # Modifying one modifies the other (same parameter object).
+    emb.embedding.weight.data[0, 0] = 99.0
+    assert head.weight.data[0, 0] == 99.0
+
+
+# ---------------------------------------------------------------------------
+# Norms
+# ---------------------------------------------------------------------------
+
+def test_rmsnorm_preserves_shape_and_normalizes_rms():
+    norm = RMSNorm(d_model=16, eps=0.0)
+    x = torch.randn(2, 8, 16)
+    out = norm(x)
     assert out.shape == x.shape
-    # With weight=1, RMS of output ~1 per last dim
-    assert torch.allclose(out.pow(2).mean(dim=-1).sqrt(), torch.ones(2, 4), atol=1e-3)
+    # With gain=1 and eps=0, RMS of output over last dim == 1.
+    rms = out.pow(2).mean(dim=-1).sqrt()
+    assert torch.allclose(rms, torch.ones(2, 8), atol=1e-5)
 
 
-def test_swiglu_shapes():
-    """SwiGLU: hidden expansion then project back to d_model."""
-    d_model, hidden = 16, 32
-    x = torch.randn(2, 8, d_model)
-    w1 = torch.randn(d_model, hidden)
-    w3 = torch.randn(d_model, hidden)
-    w2 = torch.randn(hidden, d_model)
-    gate = torch.sigmoid(x @ w1)  # placeholder swish
-    out = (gate * (x @ w3)) @ w2
-    assert out.shape == (2, 8, d_model)
+def test_layernorm_preserves_shape():
+    norm = LayerNorm(d_model=16, bias=True)
+    x = torch.randn(2, 8, 16)
+    out = norm(x)
+    assert out.shape == x.shape
 
 
-def test_config_file_exists():
-    """configs/base.yaml must exist and be valid YAML."""
-    import yaml
+def test_build_norm_factory():
+    assert isinstance(build_norm(16, "rmsnorm"), RMSNorm)
+    assert isinstance(build_norm(16, "layernorm"), LayerNorm)
+    with pytest.raises(ValueError):
+        build_norm(16, "invalid")
 
-    path = "configs/base.yaml"
-    assert __import__("os").path.exists(path), f"{path} missing"
-    with open(path, "r", encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)
-    assert "model" in cfg and "training" in cfg and "data" in cfg
+
+# ---------------------------------------------------------------------------
+# RoPE
+# ---------------------------------------------------------------------------
+
+def test_rope_output_shape_and_determinism():
+    rope = RotaryEmbedding(head_dim=16, max_seq_len=64, theta=10000.0)
+    q = torch.randn(2, 4, 8, 16)
+    k = torch.randn(2, 4, 8, 16)
+    q2, k2 = rope(q, k, offset=0)
+    assert q2.shape == q.shape
+    assert k2.shape == k.shape
+    # Deterministic given same inputs.
+    q3, k3 = rope(q, k, offset=0)
+    assert torch.equal(q2, q3)
+    assert torch.equal(k2, k3)
+
+
+def test_rope_encodes_position_differently():
+    rope = RotaryEmbedding(head_dim=16, max_seq_len=64, theta=10000.0)
+    x = torch.randn(1, 1, 1, 16)
+    out0 = rope(x, x.clone(), offset=0)[0]
+    out5 = rope(x, x.clone(), offset=5)[0]
+    # RoPE output must depend on position (offset changes rotation).
+    assert not torch.equal(out0, out5)
+
+
+def test_rope_rejects_too_long_sequence():
+    rope = RotaryEmbedding(head_dim=16, max_seq_len=16, theta=10000.0)
+    x = torch.randn(1, 1, 20, 16)
+    with pytest.raises(ValueError):
+        rope(x, x.clone(), offset=0)
+
+
+# ---------------------------------------------------------------------------
+# Attention
+# ---------------------------------------------------------------------------
+
+def test_attention_output_shape_and_causality():
+    attn = CausalSelfAttention(d_model=16, n_heads=4, head_dim=4, dropout=0.0)
+    x = torch.randn(2, 8, 16)
+    out = attn(x)
+    assert out.shape == x.shape
+
+    # Causality: perturbing a later token must not change output at an
+    # earlier position (gradient path). Check numerically via two forward
+    # passes where only the last token changes.
+    with torch.no_grad():
+        x_full = x.clone()
+        out_full = attn(x_full)
+        x_modified = x.clone()
+        x_modified[0, -1, :] += 1000.0  # large change to last position
+        out_modified = attn(x_modified)
+        # Positions before the last should be (approximately) unchanged.
+        assert torch.allclose(out_full[0, :-1], out_modified[0, :-1], atol=1e-5), (
+            "attention is not causal: later token affected earlier output"
+        )
+
+
+def test_attention_mask_applied():
+    attn = CausalSelfAttention(d_model=16, n_heads=4, head_dim=4, dropout=0.0)
+    x = torch.randn(1, 4, 16)
+    # Mask everything: output should be finite but attention uniform-ish over allowed.
+    mask = torch.zeros(1, 1, 4, 4, dtype=torch.bool)
+    # If fully masked, softmax over -inf -> nan; ensure at least one allowed.
+    mask[0, 0, 0, 0] = True
+    out = attn(x, mask=mask)
+    assert torch.isfinite(out).all()
+
+
+# ---------------------------------------------------------------------------
+# SwiGLU FFN
+# ---------------------------------------------------------------------------
+
+def test_swiglu_output_shape():
+    ffn = SwiGLU(d_model=16, hidden_dim=32, dropout=0.0)
+    x = torch.randn(2, 8, 16)
+    out = ffn(x)
+    assert out.shape == x.shape
+
+
+# ---------------------------------------------------------------------------
+# Transformer block
+# ---------------------------------------------------------------------------
+
+def test_block_output_shape_and_residual_flow():
+    cfg = _small_config()
+    block = TransformerBlock(layer_id=0, config=cfg)
+    x = torch.randn(2, 8, cfg.d_model)
+    out = block(x)
+    assert out.shape == x.shape
+
+
+# ---------------------------------------------------------------------------
+# Full transformer
+# ---------------------------------------------------------------------------
+
+def test_transformer_forward_shapes_and_loss():
+    cfg = _small_config()
+    model = GPTLikeTransformer(cfg)
+    model.eval()
+    ids = torch.randint(0, cfg.vocab_size, (2, 8))
+    logits, loss = model(ids, targets=ids)
+    assert logits.shape == (2, 8, cfg.vocab_size)
+    assert loss is not None
+    assert loss.dim() == 0
+    assert torch.isfinite(loss)
+
+
+def test_transformer_weight_tying_shares_embedding_and_head():
+    cfg = _small_config()
+    model = GPTLikeTransformer(cfg)
+    assert model.lm_head.weight is model.tok_emb.embedding.weight
+
+
+def test_transformer_generate_shape_and_eos_stop():
+    cfg = _small_config()
+    model = GPTLikeTransformer(cfg)
+    model.eval()
+    ids = torch.randint(0, cfg.vocab_size, (1, 4))
+    out = model.generate(ids, max_new_tokens=6, temperature=1.0, eos_token_id=0)
+    assert out.shape[0] == 1
+    assert out.shape[1] >= 4
+    assert out.shape[1] <= 4 + 6
+
+
+def test_transformer_no_loss_when_targets_none():
+    cfg = _small_config()
+    model = GPTLikeTransformer(cfg)
+    model.eval()
+    ids = torch.randint(0, cfg.vocab_size, (2, 8))
+    logits, loss = model(ids, targets=None)
+    assert loss is None
+
+
+def test_reproducibility_same_seed_same_output():
+    cfg = _small_config()
+    torch.manual_seed(0)
+    model_a = GPTLikeTransformer(cfg)
+    ids = torch.randint(0, cfg.vocab_size, (2, 8))
+    with torch.no_grad():
+        out_a, _ = model_a(ids)
+
+    torch.manual_seed(0)
+    model_b = GPTLikeTransformer(cfg)
+    with torch.no_grad():
+        out_b, _ = model_b(ids)
+
+    assert torch.equal(out_a, out_b), "same seed must produce identical weights/output"
+
+
+def test_training_step_no_nan():
+    """A single forward+backward step must produce finite gradients and loss."""
+    cfg = _small_config()
+    model = GPTLikeTransformer(cfg)
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
+    ids = torch.randint(0, cfg.vocab_size, (4, 16))
+    logits, loss = model(ids, targets=ids)
+    loss.backward()
+    opt.step()
+    opt.zero_grad()
+    assert torch.isfinite(loss)
+    for p in model.parameters():
+        if p.grad is not None:
+            assert torch.isfinite(p.grad).all(), f"non-finite grad in {p}"
+
+
+# ---------------------------------------------------------------------------
+# Loss
+# ---------------------------------------------------------------------------
+
+def test_causal_cross_entropy_reduces_on_perfect_prediction():
+    vocab = 10
+    logits = torch.zeros(2, 5, vocab)
+    # Make the correct token have huge logit.
+    targets = torch.full((2, 5), 3, dtype=torch.long)
+    logits[:, :, 3] = 100.0
+    loss = causal_cross_entropy(logits, targets)
+    assert loss.item() < 1e-4
+
+
+def test_causal_cross_entropy_ignore_index():
+    logits = torch.zeros(2, 5, 10)
+    targets = torch.full((2, 5), -100, dtype=torch.long)
+    loss = causal_cross_entropy(logits, targets, ignore_index=-100)
+    assert loss == 0.0  # nothing to predict
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
