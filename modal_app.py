@@ -216,7 +216,6 @@ def evaluate(stage: int = 1, checkpoint: str | None = None, config: str = "confi
     gpu=_resolve_gpu(None),
     timeout=60 * 60,
     secrets=[modal_secret],
-    allow_concurrent_inputs=10,
 )
 @modal.asgi_app
 def serve():
