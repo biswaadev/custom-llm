@@ -60,9 +60,9 @@ image = (
 checkpoints_vol = modal.Volume.from_name("llm-checkpoints", create_if_missing=True)
 datasets_vol = modal.Volume.from_name("llm-datasets", create_if_missing=True)
 
-# Modal platform authentication is injected automatically from Modal secrets;
-# we do not read MODAL_TOKEN_ID / MODAL_TOKEN_SECRET in code.
-modal_secret = modal.Secret.from_name("modal-auth")
+# Modal platform authentication (MODAL_TOKEN_ID / MODAL_TOKEN_SECRET) is
+# injected automatically by the Modal CLI; no app-level secret is needed.
+# We never read or log those tokens in code.
 
 # ---------------------------------------------------------------------------
 # Cost guardrails
@@ -97,7 +97,7 @@ def _resolve_gpu(requested_gpu: str | None) -> str:
     volumes={"/datasets": datasets_vol},
     cpu=True,
     timeout=60 * 60,
-    secrets=[modal_secret],
+
 )
 def download_data(stage: int = 1, max_items_per_source: int | None = None):
     """Download dataset samples for a stage into /datasets (raw shards).
@@ -117,7 +117,7 @@ def download_data(stage: int = 1, max_items_per_source: int | None = None):
     volumes={"/datasets": datasets_vol},
     cpu=True,
     timeout=60 * 60,
-    secrets=[modal_secret],
+
 )
 def prepare_data(stage: int = 1):
     """Clean, deduplicate, train tokenizer, split train/val, write shards.
@@ -140,7 +140,7 @@ def prepare_data(stage: int = 1):
     },
     gpu=_resolve_gpu(None),  # resolved at import time via LLM_GPU env / default T4
     timeout=int(os.environ.get("LLM_MAX_MINUTES", str(DEFAULT_MAX_MINUTES))) * 60,
-    secrets=[modal_secret],
+
 )
 def train(
     stage: int = 1,
@@ -185,7 +185,7 @@ def train(
     },
     gpu=_resolve_gpu(None),
     timeout=60 * 60,
-    secrets=[modal_secret],
+
 )
 def evaluate(stage: int = 1, checkpoint: str | None = None, config: str = "configs/base.yaml"):
     """Run evaluation suite on a checkpoint; write metrics JSON to /checkpoints."""
@@ -215,7 +215,7 @@ def evaluate(stage: int = 1, checkpoint: str | None = None, config: str = "confi
     },
     gpu=_resolve_gpu(None),
     timeout=60 * 60,
-    secrets=[modal_secret],
+
 )
 @modal.asgi_app()
 def serve():
