@@ -1,0 +1,69 @@
+# Source of truth for model, training, and data configuration.
+# Every training run records config_hash + seed for reproducibility.
+
+model:
+  # Architecture (decoder-only GPT-style Transformer)
+  vocab_size: 32000
+  d_model: 768
+  n_layers: 10
+  n_heads: 12
+  head_dim: 64            # d_model / n_heads; must divide evenly
+  max_seq_len: 2048
+  rope_theta: 10000.0
+  ffn_hidden_dim: 2048    # SwiGLU hidden (int(2/3 * 4 * d_model) = 2048)
+  dropout: 0.1
+  bias: false             # no bias in attention/ffn linear layers
+  weight_tying: true      # share embedding and output-head weights
+  norm: rmsnorm           # rmsnorm | layernorm
+  norm_eps: 1.0e-5
+  scale_attn_logits: true # divide QK^T by sqrt(head_dim)
+
+training:
+  stage: 1                # 1=pretrain, 2=reasoning, 3=instruction-ft
+  seq_len: 2048
+  per_device_batch: 1
+  grad_accum: 16          # effective batch = per_device_batch * grad_accum
+  epochs: 1
+  lr: 3.0e-4
+  min_lr: 3.0e-5
+  lr_scheduler: cosine    # cosine with warmup
+  warmup_steps: 500
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  grad_clip: 1.0
+  mixed_precision: bf16   # bf16 (Ampere+) | fp16
+  gradient_checkpointing: true
+  log_every: 10
+  eval_every: 500
+  save_every: 1000
+  seed: 42
+  gpu: t4                 # t4 | l4 | a10g | a100  (t4 default for cost control)
+  max_minutes: 120
+
+data:
+  # Datasets are declared per stage in scripts/data/sources.py with licenses + size caps.
+  val_split: 0.02
+  tokenizer_vocab: 32000
+  min_chars: 10
+  max_chars_per_doc: 20000
+  dedup_ngram: 13
+  dedup_jaccard_threshold: 0.85
+  language: en
+  train_fraction: 0.98
+  shuffle_seed: 42
+
+inference:
+  default_temperature: 0.8
+  default_top_p: 0.95
+  default_top_k: 50
+  default_max_tokens: 256
+  history_max_turns: 20
+  repetition_penalty: 1.0
+
+web_search:
+  enabled: false
+  provider: duckduckgo    # duckduckgo | brave | serper
+  max_results: 5
+  max_context_chars: 4000

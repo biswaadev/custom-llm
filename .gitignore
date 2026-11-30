@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.env
+.venv/
+venv/
+.eggs/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Data / checkpoints (large artifacts — keep out of git)
+*.pt
+*.bin
+*.safetensors
+*.jsonl
+*.json.zst
+datasets/
+checkpoints/
+runs/
+*.log
+
+# Modal
+modal.toml
+
+# Output of tokenizers trained locally (stored in Modal Volumes instead)
+tokenizer.json
+*.vocab
+
+# OS environment
+.venv*/

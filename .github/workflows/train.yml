@@ -1,0 +1,57 @@
+name: Training
+
+# Manual-dispatch GPU training on Modal. Kept strictly separate from normal
+# CI/deployments: training never runs on push/PR, only when explicitly
+# triggered here. GPU defaults to T4 for cost control.
+on:
+  workflow_dispatch:
+    inputs:
+      gpu:
+        description: "Modal GPU type (t4 | l4 | a10g | a100)"
+        required: true
+        default: "t4"
+      stage:
+        description: "Training stage (1=pretrain, 2=reasoning, 3=instruction)"
+        required: true
+        default: "1"
+      max_minutes:
+        description: "Max runtime in minutes"
+        required: true
+        default: "120"
+      resume:
+        description: "Resume from latest checkpoint (true/false)"
+        required: false
+        default: "false"
+
+env:
+  PYTHON_VERSION: "3.11"
+  # Modal platform auth from GitHub Secrets. Never echoed in logs.
+  MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+  MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Modal
+        run: |
+          python -m pip install --upgrade pip
+          pip install modal>=0.61.0
+      - name: Authenticate Modal
+        run: |
+          modal token new --id ${{ secrets.MODAL_TOKEN_ID }} --token ${{ secrets.MODAL_TOKEN_SECRET }}
+      - name: Run training on Modal
+        run: |
+          modal run modal_app.py train \
+            --stage ${{ inputs.stage }} \
+            --max-minutes ${{ inputs.max_minutes }} \
+            ${{ (contains('true', inputs.resume) && '--resume') || '' }}
+        env:
+          LLM_GPU: ${{ inputs.gpu }}
+          # Guardrail: refuse GPUs larger than T4 unless explicitly allowed.
+          ALLOW_LARGE_GPU: "1"
