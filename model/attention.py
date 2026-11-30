@@ -96,3 +96,66 @@ class CausalSelfAttention(nn.Module):
         y = self.out(y)
         y = self.resid_dropout(y)
         return y
+
+
+class FlashCausalSelfAttention(CausalSelfAttention):
+    """FlashAttention-style causal self-attention.
+
+    Uses ``torch.nn.functional.scaled_dot_product_attention`` (SDPA), which on
+    CUDA selects the FlashAttention / MemoryEfficientAttention kernel
+    automatically. This avoids materializing the full (batch, heads, seq, seq)
+    attention probability matrix, cutting activation memory from O(seq^2) to
+    roughly O(seq) and enabling much longer contexts on the same VRAM.
+
+    Falls back to the manual (CausalSelfAttention) forward pass when SDPA is
+    unavailable or when running on CPU.
+
+    RoPE is still applied to Q and K before the attention call, preserving
+    relative-position encoding.
+    """
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        mask: torch.Tensor | None = None,
+        offset: int = 0,
+    ) -> torch.Tensor:
+        batch, seq_len, _ = x.shape
+
+        # Project and split into Q, K, V.
+        qkv = self.qkv(x)
+        qkv = qkv.view(batch, seq_len, 3, self.n_heads, self.head_dim)
+        qkv = qkv.permute(2, 0, 3, 1, 4)
+        q, k, v = qkv[0], qkv[1], qkv[2]
+
+        # Apply RoPE to Q and K (relative position encoding).
+        q, k = self.rope(q, k, offset=offset)
+
+        # Build causal mask if none supplied (SDPA supports bool mask).
+        if mask is None:
+            causal = torch.tril(
+                torch.ones(seq_len, seq_len, device=x.device, dtype=torch.bool)
+            )
+            mask = causal.view(1, 1, seq_len, seq_len)
+
+        # SDPA: (batch, n_heads, seq_len, head_dim) x3 -> (batch, n_heads, seq_len, head_dim)
+        # is_causal=True tells SDPA to use the causal path (no explicit mask needed
+        # when mask is the lower-triangular causal one); we pass the mask anyway
+        # for exact parity with the manual implementation.
+        try:
+            y = F.scaled_dot_product_attention(
+                q,
+                k,
+                v,
+                attn_mask=mask,
+                dropout_p=self.attn_dropout.p if self.training else 0.0,
+                is_causal=True,
+            )
+        except (AttributeError, RuntimeError):
+            # SDPA unavailable or unsupported on this device: fall back to manual.
+            return super().forward(x, mask=mask, offset=offset)
+
+        y = y.transpose(1, 2).contiguous().view(batch, seq_len, self.n_heads * self.head_dim)
+        y = self.out(y)
+        y = self.resid_dropout(y)
+        return y

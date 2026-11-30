@@ -8,7 +8,7 @@ numerical stability.
 import pytest
 import torch
 
-from model.attention import CausalSelfAttention
+from model.attention import CausalSelfAttention, FlashCausalSelfAttention
 from model.block import TransformerBlock
 from model.config import ModelConfig
 from model.embeddings import LMHead, TokenEmbedding
@@ -60,6 +60,13 @@ def test_config_rejects_bad_head_dim():
 def test_config_rejects_bad_norm():
     with pytest.raises(ValueError):
         ModelConfig(norm="invalid")
+
+
+def test_config_flash_attention_flag():
+    cfg = ModelConfig()
+    assert cfg.use_flash_attention is False
+    cfg_flash = ModelConfig(use_flash_attention=True)
+    assert cfg_flash.use_flash_attention is True
 
 
 # ---------------------------------------------------------------------------
@@ -175,6 +182,30 @@ def test_attention_mask_applied():
     mask = torch.tril(torch.ones(1, 1, 4, 4, dtype=torch.bool))
     out = attn(x, mask=mask)
     assert torch.isfinite(out).all()
+
+
+def test_flash_attention_matches_manual_attention():
+    """FlashAttention must produce numerically close output to manual attention
+    given identical weights (SDPA FlashAttention kernel vs manual softmax)."""
+    torch.manual_seed(0)
+    cfg_kwargs = dict(d_model=16, n_heads=4, head_dim=4, dropout=0.0,
+                      scale_attn_logits=True, max_seq_len=32, rope_theta=10000.0)
+    manual = CausalSelfAttention(**cfg_kwargs)
+    flash = FlashCausalSelfAttention(**cfg_kwargs)
+    # Copy weights so both compute the same function.
+    flash.load_state_dict(manual.state_dict())
+
+    x = torch.randn(2, 8, 16)
+    manual.eval()
+    flash.eval()
+    with torch.no_grad():
+        out_manual = manual(x)
+        out_flash = flash(x)
+    assert out_flash.shape == out_manual.shape
+    # Allow small floating-point differences between kernels.
+    assert torch.allclose(out_flash, out_manual, atol=1e-4, rtol=1e-4), (
+        "FlashAttention output diverges from manual attention"
+    )
 
 
 # ---------------------------------------------------------------------------

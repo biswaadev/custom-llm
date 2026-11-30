@@ -30,6 +30,7 @@ class ModelConfig(BaseModel):
     norm: str = Field(default="rmsnorm")
     norm_eps: float = Field(default=1.0e-5, gt=0)
     scale_attn_logits: bool = Field(default=True)
+    use_flash_attention: bool = Field(default=False)
 
     @validator("head_dim", always=True)
     def _set_head_dim(cls, v, values):

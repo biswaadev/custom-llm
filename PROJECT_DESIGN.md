@@ -62,6 +62,7 @@ The model is optimized for general problem-solving logic and mathematics, not fo
 | Dropout | 0.1 | Regularization for small data |
 | Weight tying | Embedding ↔ output head shared | Saves ~25M params; standard in small LLMs |
 | Final norm | RMSNorm | Stabilizes logits |
+| Attention kernel | FlashAttention via torch SDPA (optional) | O(seq) activation memory vs O(seq²); enables longer contexts |
 | Objective | Causal cross-entropy (next-token) | Standard language modeling |
 
 ### 2.3 Parameter budget (estimate)
@@ -93,6 +94,7 @@ All scaling controlled by `configs/*.yaml`; no code changes required.
 - Token embedding + output head (linear, tied weights)
 - RoPE rotary positional embeddings (manual sin/cos rotation)
 - Multi-head causal self-attention (manual QKV projections, scaled dot-product, causal mask)
+- **FlashAttention via `torch.nn.functional.scaled_dot_product_attention` (optional)** — selects FlashAttention / MemoryEfficientAttention kernel on CUDA; avoids materializing the full attention matrix; manual attention as fallback
 - SwiGLU feed-forward network (manual gating: `swish(xW1) ⊙ (xW3)`, then `W2`)
 - RMSNorm (manual)
 - Residual connections (pre-norm: `x + sublayer(norm(x))`)
@@ -126,6 +128,8 @@ Activations dominate at long sequences. The causal attention probability matrix 
 
 At seq = 2,048, heads = 12: **~100 MB per batch item** fp16 (before backward). With gradient checkpointing, most activations are recomputed, cutting activation memory roughly in half at the cost of ~20–30% compute.
 
+**FlashAttention** (optional, via `use_flash_attention` config flag) replaces the explicit attention matrix with `torch.nn.functional.scaled_dot_product_attention`, which on CUDA selects the FlashAttention / MemoryEfficientAttention kernel. This reduces attention activation memory from O(seq²) to roughly O(seq), making seq 2,048+ feasible on smaller GPUs without gradient checkpointing.
+
 ### 3.2 Feasible configurations per GPU (estimates, mixed precision + checkpointing)
 
 | GPU | VRAM | seq_len | per-device batch | grad. accum. | effective batch | Notes |
@@ -158,7 +162,7 @@ At seq = 2,048, heads = 12: **~100 MB per batch item** fp16 (before backward). W
 
 | Stage | Purpose | Candidate sources (license) | Size cap | Notes |
 |---|---|---|---|---|
-| 1 Pretraining | English grammar, vocab, context | TinyStories (MIT), Project Gutenberg (PD), Wikipedia sample (CC-SA), OpenWebText sample (check) | ≤ 500M tokens initially | Mix of fiction + non-fiction + simple stories |
+| 1 Pretraining | English grammar, vocab, context | TinyStories (MIT), Project Gutenberg (PD), Wikipedia sample (CC-SA), Common Pile v0.1 wikimedia (CC-BY-SA / PD), OpenWebText sample (check) | ≤ 500M tokens initially | Mix of fiction + non-fiction + simple stories |
 | 2 Reasoning | Logic, math, common sense | GSM8K (MIT), MATH (MIT), StrategyQA (CC), LogiQA, Big-Bench-Hard (Apache) | ≤ 500k examples | Structured problems with chain-of-thought style |
 | 3 Instruction FT | Follow instructions, chat | OpenAssistant/oasst1 (Apache-2.0), Dolly-15k (Databricks permissive), FLAN collection (CC) | ≤ 200k examples | Conversational (user/assistant) format |
 | 4 Programming | Concepts, code logic (not syntax memorization) | Small permissive samples: Python docs (BSD), StackExchange snippets where license permits, synthetic concept explanations | ≤ 100k examples | Explanation-focused, not code completion at scale |

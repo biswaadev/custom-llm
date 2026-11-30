@@ -17,6 +17,7 @@ model:
   norm: rmsnorm           # rmsnorm | layernorm
   norm_eps: 1.0e-5
   scale_attn_logits: true # divide QK^T by sqrt(head_dim)
+  use_flash_attention: false # use FlashAttention/SDPA kernel (CUDA only); manual fallback otherwise
 
 training:
   stage: 1                # 1=pretrain, 2=reasoning, 3=instruction-ft

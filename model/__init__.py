@@ -12,7 +12,7 @@ Components (see PROJECT_DESIGN.md §2):
 - lm_head: language modeling head + causal cross-entropy
 """
 
-from .attention import CausalSelfAttention
+from .attention import CausalSelfAttention, FlashCausalSelfAttention
 from .block import TransformerBlock
 from .config import ModelConfig
 from .embeddings import LMHead, TokenEmbedding
@@ -24,6 +24,7 @@ from .transformer import GPTLikeTransformer
 
 __all__ = [
     "CausalSelfAttention",
+    "FlashCausalSelfAttention",
     "GPTLikeTransformer",
     "LMHead",
     "LayerNorm",

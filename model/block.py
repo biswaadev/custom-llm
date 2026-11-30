@@ -14,7 +14,7 @@ from __future__ import annotations
 import torch
 from torch import nn
 
-from .attention import CausalSelfAttention
+from .attention import CausalSelfAttention, FlashCausalSelfAttention
 from .ffn import SwiGLU
 from .norms import build_norm
 
@@ -26,7 +26,8 @@ class TransformerBlock(nn.Module):
         self.config = config
 
         self.norm1 = build_norm(config.d_model, config.norm, config.norm_eps, bias=config.bias)
-        self.attn = CausalSelfAttention(
+        attn_cls = FlashCausalSelfAttention if getattr(config, "use_flash_attention", False) else CausalSelfAttention
+        self.attn = attn_cls(
             d_model=config.d_model,
             n_heads=config.n_heads,
             head_dim=config.head_dim,

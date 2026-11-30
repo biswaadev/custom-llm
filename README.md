@@ -15,6 +15,21 @@ The model is optimized for general problem-solving logic and mathematics, not fo
 
 **Design target:** ~50M–100M parameters initially (first config ≈ 95M with tied embeddings), scalable to 200M / 500M / 1B via config only. Data quality, stable training, and honest evaluation are prioritized over parameter count.
 
+## Modern architecture techniques
+- **RoPE** (rotary positional embeddings): relative position encoding with better length extrapolation than learned positions.
+- **SwiGLU** feed-forward network: gated activation, stronger than GeLU at similar parameter count.
+- **RMSNorm**: cheaper and slightly more stable than LayerNorm for small models.
+- **FlashAttention** (optional, `use_flash_attention` in configs/base.yaml): uses `torch.nn.functional.scaled_dot_product_attention`, which on CUDA selects the FlashAttention / MemoryEfficientAttention kernel. Cuts attention activation memory from O(seq²) to roughly O(seq), enabling longer contexts on smaller GPUs. Falls back to the manual attention implementation on CPU or when SDPA is unavailable.
+
+## Data quality: openly licensed sources
+Training data is drawn exclusively from high-quality, openly licensed repositories:
+- **TinyStories** (MIT) — simple synthetic stories for grammar and vocab
+- **Wikipedia** (CC-BY-SA) — clean encyclopedic English
+- **Common Pile v0.1 wikimedia** (CC-BY-SA / public domain) — large, diverse openly licensed text for linguistic quality and reduced bias
+- Stage 2+ reasoning sources (GSM8K, MATH, StrategyQA) for math and logic
+
+See PROJECT_DESIGN.md §4 for the full dataset strategy and license audit policy.
+
 ## Project structure
 
 ```

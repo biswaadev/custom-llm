@@ -48,6 +48,17 @@ PRETRAIN_SOURCES: list[DataSource] = [
         text_field="text",
         split="train",
     ),
+    # Common Pile — large, openly licensed, diverse English text for linguistic
+    # quality and reduced bias. Added per architecture optimization: source from
+    # high-quality openly licensed repositories (Common Pile v0.1).
+    DataSource(
+        name="common-pile-wikimedia",
+        url="common-pile/wikimedia",
+        license="CC-BY-SA-3.0 / public domain",
+        max_items=150_000,
+        text_field="text",
+        split="train",
+    ),
 ]
 
 # ---------------------------------------------------------------------------
