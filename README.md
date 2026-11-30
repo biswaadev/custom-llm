@@ -1,8 +1,8 @@
-# TIKSHA — Custom Language Model From Scratch
+# TEEKSHA — Custom Language Model From Scratch
 
 An independently implemented, decoder-only Transformer language model built with Python and PyTorch, trained in stages on Modal GPUs, served via FastAPI, and extended with inference-time web retrieval.
 
-**TIKSHA** = TIK (small yet efficient) + SHA (the binary stuff). Target ~50M–100M parameters
+**TEEKSHA** = TEEK (small yet efficient) + SHA (the binary stuff). Target ~50M–100M parameters
 initially, optimized for math, coding logic, and general problem solving.
 
 ## Target capabilities
@@ -96,6 +96,46 @@ modal deploy modal_app.py
 ```
 
 Guardrails: `LLM_GPU` defaults to `t4`; `LLM_MAX_MINUTES` defaults to `120`; GPUs larger than T4 require `ALLOW_LARGE_GPU=1`. Secrets are supplied via Modal secrets — never in code or logs.
+
+## How to start training TEEKSHA
+
+1. Authenticate Modal (tokens are read from the environment, never committed):
+   ```bash
+   modal token new
+   ```
+2. Download + prepare a small dataset sample to a Modal Volume:
+   ```bash
+   modal run modal_app.py download_data --stage 1
+   modal run modal_app.py prepare_data --stage 1
+   ```
+3. Run training stage 1 on T4 (default, 120 min max per job):
+   ```bash
+   modal run modal_app.py train --stage 1
+   ```
+4. Resume from the latest checkpoint to continue across jobs:
+   ```bash
+   modal run modal_app.py train --stage 1 --resume
+   ```
+5. Deploy the inference endpoint (after CI checks pass):
+   ```bash
+   modal deploy modal_app.py
+   ```
+
+## Modal cost under the $30 free credit
+
+Modal bills the NVIDIA T4 at **$0.59 per GPU-hour** ($0.000164 per billable second). Default GPU is T4, so no larger-GPU opt-in is needed.
+
+| Item | Value |
+|---|---|
+| Free credit | $30.00 |
+| T4 rate | $0.59 / GPU-hour |
+| Total T4 hours available | ~50 hours |
+| Default max per training job | 120 minutes (2 hours) |
+| Approx. stage jobs affordable | ~25 jobs of 2 hours each |
+
+A full pretraining stage is meant to be split across resume-enabled checkpoints, so you can train for many short jobs within the $30 credit rather than one long run. Keep `LLM_GPU=t4` (the default) and do not set `ALLOW_LARGE_GPU=1` unless you explicitly want to spend faster on a larger GPU.
+
+Verify current pricing on the Modal pricing page before launching long runs; rates can change.
 
 ## Configuration
 

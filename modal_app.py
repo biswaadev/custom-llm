@@ -29,7 +29,7 @@ import modal
 # Modal app, image, volumes, secrets
 # ---------------------------------------------------------------------------
 
-app = modal.App("custom-llm")
+app = modal.App("teeksha")
 
 # Build image: Debian slim + PyTorch (CUDA 12.1) + project dependencies.
 # Pin versions for reproducibility; regenerate image when requirements change.

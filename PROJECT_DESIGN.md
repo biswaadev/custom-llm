@@ -3,7 +3,7 @@
 **Status:** Phase 0 — Requirements analysis & architecture design (first deliverable).  
 **Target:** Independent, decoder-only Transformer LLM (~50M–100M params initially), trained in stages, with web retrieval, FastAPI inference, Modal GPU training, and GitHub CI/CD.  
 **Location:** Repository root `/root` (not yet a git repo — initialize in Phase 0).  
-**Model name:** TIKSHA (TIK = small yet efficient; SHA = the binary stuff).
+**Model name:** TEEKSHA (TEEK = small yet efficient; SHA = the binary stuff).
 
 ---
 
@@ -191,7 +191,7 @@ At seq = 2,048, heads = 12: **~100 MB per batch item** fp16 (before backward). W
 
 ### 5.1 Layout (`modal_app.py`)
 ```text
-app = modal.App("custom-llm")
+app = modal.App("teeksha")
 image  = Debian slim + PyTorch (cu121) + tokenizers + datasets + pyyaml + pydantic + fastapi + uvicorn
 volumes:
   /checkpoints  -> modal.Volume "llm-checkpoints"  (model weights, optimizer, RNG state)

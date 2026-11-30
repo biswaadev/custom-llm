@@ -1,4 +1,4 @@
-# ADR-001: Name the model TIKSHA
+# ADR-001: Name the model TEEKSHA
 
 **Status:** Accepted
 **Date:** 2026-11-30
@@ -12,9 +12,9 @@ app, and the inference endpoint so the model can be referenced consistently acro
 code, and deployments.
 
 ## Decision
-Name the model **TIKSHA**.
+Name the model **TEEKSHA**.
 
-- **TIK** = small yet efficient (reflects the 50M–100M parameter target and cost-controlled
+- **TEEK** = small yet efficient (reflects the 50M–100M parameter target and cost-controlled
   T4-default training).
 - **SHA** = the binary stuff (reflects the model operating on tokens/bits, and the
   SHA-family connotation of compact, deterministic outputs).
@@ -33,7 +33,7 @@ Name the model **TIKSHA**.
 **Cons:** No handle for referencing the model in docs, checkpoints, or endpoints; harder
 to discuss or brand the project.
 
-### Option B: Name the model TIKSHA (accepted)
+### Option B: Name the model TEEKSHA (accepted)
 | Dimension | Assessment |
 |---|---|
 | Complexity | Low — update README, PROJECT_DESIGN.md, modal_app.py app name |
@@ -60,7 +60,7 @@ and a README to maintain.
   release, revisit the name at that point.
 
 ## Action items
-1. [x] Add TIKSHA to README.md header and project description
-2. [x] Add TIKSHA to PROJECT_DESIGN.md
-3. [ ] Reference TIKSHA as the Modal app name / endpoint identifier in modal_app.py
-4. [ ] Record TIKSHA in checkpoint metadata (config hash runs)
+1. [x] Add TEEKSHA to README.md header and project description
+2. [x] Add TEEKSHA to PROJECT_DESIGN.md
+3. [ ] Reference TEEKSHA as the Modal app name / endpoint identifier in modal_app.py
+4. [ ] Record TEEKSHA in checkpoint metadata (config hash runs)
