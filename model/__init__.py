@@ -25,9 +25,9 @@ from .transformer import GPTLikeTransformer
 __all__ = [
     "CausalSelfAttention",
     "GPTLikeTransformer",
+    "LayerNorm",
     "LMHead",
     "ModelConfig",
-    "LayerNorm",
     "RMSNorm",
     "RotaryEmbedding",
     "SwiGLU",

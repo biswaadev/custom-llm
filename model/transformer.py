@@ -13,6 +13,7 @@ from torch import nn
 from .block import TransformerBlock
 from .config import ModelConfig
 from .embeddings import LMHead, TokenEmbedding
+from .norms import build_norm
 
 
 class GPTLikeTransformer(nn.Module):
