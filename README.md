@@ -10,6 +10,9 @@ An independently implemented, decoder-only Transformer language model built with
 - Programming concept explanation (not syntax memorization)
 - Coherent, on-topic responses
 
+## Design focus: math, coding logic, and problem solving
+The model is optimized for general problem-solving logic and mathematics, not for fluency in any one programming language. It learns to reason through math word problems, logic puzzles, and code-concept explanations. Language-specific syntax is deliberately excluded from training data; syntax is taught through documentation and reference material at inference time instead. This keeps training data focused on reasoning patterns rather than rote memorization of syntax.
+
 **Design target:** ~50M–100M parameters initially (first config ≈ 95M with tied embeddings), scalable to 200M / 500M / 1B via config only. Data quality, stable training, and honest evaluation are prioritized over parameter count.
 
 ## Project structure

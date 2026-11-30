@@ -18,6 +18,9 @@ Build a genuinely trainable, independently implemented conversational language m
 - Explains programming concepts / code logic without relying on memorized syntax.
 - Produces coherent responses (not random text).
 
+### Design focus: math, coding logic, and problem solving
+The model is optimized for general problem-solving logic and mathematics, not for fluency in any one programming language. It learns to reason through math word problems, logic puzzles, and code-concept explanations. Language-specific syntax is deliberately excluded from training data; syntax is taught through documentation and reference material at inference time instead. This keeps training data focused on reasoning patterns rather than rote memorization of syntax.
+
 **Focus:** language understanding, reasoning, conversational intelligence — not a coding-specialized model.
 
 ### Non-goals (explicit)

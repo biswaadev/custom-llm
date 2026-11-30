@@ -103,14 +103,17 @@ INSTRUCTION_SOURCES: list[DataSource] = [
 ]
 
 # ---------------------------------------------------------------------------
-# Stage 4: programming — concepts & code logic (explanation, not syntax memorization)
+# Stage 4: programming — code logic & concept explanations (not syntax memorization)
 # ---------------------------------------------------------------------------
+# Language-specific syntax is deliberately excluded from training data; syntax is
+# taught through documentation at inference time. This stage covers general
+# code-logic and problem-solving concepts rather than rote syntax.
 PROGRAMMING_SOURCES: list[DataSource] = [
     DataSource(
         name="python-concepts",
         url="codeparrot/github-code-clean",
         license="mit",
-        max_items=80_000,
+        max_items=30_000,
         text_field="code",
         split="train",
     ),
