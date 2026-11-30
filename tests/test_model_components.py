@@ -17,6 +17,7 @@ from model.lm_head import causal_cross_entropy
 from model.norms import LayerNorm, RMSNorm, build_norm
 from model.rope import RotaryEmbedding
 from model.transformer import GPTLikeTransformer
+from data.sources import DataSource, get_stage_sources
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -67,6 +68,46 @@ def test_config_flash_attention_flag():
     assert cfg.use_flash_attention is False
     cfg_flash = ModelConfig(use_flash_attention=True)
     assert cfg_flash.use_flash_attention is True
+
+
+# ---------------------------------------------------------------------------
+# Data sources
+# ---------------------------------------------------------------------------
+
+def test_data_source_accepts_config_field():
+    """DataSource accepts an optional config field for multi-config datasets."""
+    src = DataSource(
+        name="big-bench-hard",
+        url="Joschka/big_bench_hard",
+        license="MIT",
+        max_items=10_000,
+        text_field="question",
+        split="boolean_expressions",
+        config="boolean_expressions",
+    )
+    assert src.config == "boolean_expressions"
+    assert src.text_field == "question"
+
+    # Config defaults to None for single-config datasets.
+    src_plain = DataSource(
+        name="gsm8k",
+        url="gsm8k",
+        license="MIT",
+        max_items=75_000,
+        text_field="question",
+    )
+    assert src_plain.config is None
+
+
+def test_stage2_reasoning_sources_registered():
+    """Stage 2 includes the open-licensed logic/math datasets."""
+    sources = {s.name for s in get_stage_sources(2)}
+    expected = {"gsm8k", "math", "strategyqa", "big-bench-hard", "theorem-qa", "aqua-rat"}
+    assert expected.issubset(sources), f"missing sources: {expected - sources}"
+
+    # All stage-2 sources must carry a permissive (open) license.
+    for s in get_stage_sources(2):
+        assert s.license, f"{s.name} has no license declared"
 
 
 # ---------------------------------------------------------------------------

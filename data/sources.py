@@ -25,6 +25,7 @@ class DataSource:
     max_items: int    # size cap — start small, scale gradually
     text_field: str   # field name containing the text
     split: str = "train"  # dataset split to use
+    config: str | None = None  # optional dataset config (for multi-config datasets)
 
 
 # ---------------------------------------------------------------------------
@@ -86,6 +87,36 @@ REASONING_SOURCES: list[DataSource] = [
         url="etaotin/strategyqa",
         license="CC-BY-4.0",
         max_items=30_000,
+        text_field="question",
+        split="train",
+    ),
+    # BIG-Bench Hard — 23 challenging reasoning tasks (logic, math, common sense).
+    # Multi-config dataset; load one representative config at a time.
+    DataSource(
+        name="big-bench-hard",
+        url="Joschka/big_bench_hard",
+        license="MIT",
+        max_items=10_000,
+        text_field="question",
+        split="boolean_expressions",
+        config="boolean_expressions",
+    ),
+    # TheoremQA — STEM theorem-driven question answering (MIT).
+    DataSource(
+        name="theorem-qa",
+        url="TIGER-Lab/TheoremQA",
+        license="MIT",
+        max_items=5_000,
+        text_field="question",
+        split="test",
+        config="default",
+    ),
+    # AQuA-RAT — ~100k algebraic word problems with step-by-step rationales (Apache-2.0).
+    DataSource(
+        name="aqua-rat",
+        url="deepmind/aqua_rat",
+        license="Apache-2.0",
+        max_items=40_000,
         text_field="question",
         split="train",
     ),

@@ -1,6 +1,9 @@
-# Custom Language Model From Scratch
+# TIKSHA — Custom Language Model From Scratch
 
 An independently implemented, decoder-only Transformer language model built with Python and PyTorch, trained in stages on Modal GPUs, served via FastAPI, and extended with inference-time web retrieval.
+
+**TIKSHA** = TIK (small yet efficient) + SHA (the binary stuff). Target ~50M–100M parameters
+initially, optimized for math, coding logic, and general problem solving.
 
 ## Target capabilities
 - Natural English understanding and fluent generation
@@ -26,7 +29,7 @@ Training data is drawn exclusively from high-quality, openly licensed repositori
 - **TinyStories** (MIT) — simple synthetic stories for grammar and vocab
 - **Wikipedia** (CC-BY-SA) — clean encyclopedic English
 - **Common Pile v0.1 wikimedia** (CC-BY-SA / public domain) — large, diverse openly licensed text for linguistic quality and reduced bias
-- Stage 2+ reasoning sources (GSM8K, MATH, StrategyQA) for math and logic
+- Stage 2+ reasoning sources (GSM8K, MATH, StrategyQA, BIG-Bench Hard, TheoremQA, AQuA-RAT) for math and logic
 
 See PROJECT_DESIGN.md §4 for the full dataset strategy and license audit policy.
 

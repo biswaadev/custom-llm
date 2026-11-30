@@ -56,7 +56,12 @@ def _iter_source_texts(source, data_dir: Path, max_items: int) -> Iterable[str]:
     if load_dataset is None:
         raise RuntimeError("`datasets` library is required to download data.")
     print(f"[prepare_data] loading {source.name} ({source.url}) ...")
-    ds = load_dataset(source.url, split=source.split, cache_dir=str(data_dir / "cache"))
+    ds = load_dataset(
+        source.url,
+        source.config,
+        split=source.split,
+        cache_dir=str(data_dir / "cache"),
+    )
     count = 0
     for example in ds:
         text = example.get(source.text_field, "")

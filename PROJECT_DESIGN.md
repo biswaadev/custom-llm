@@ -2,7 +2,8 @@
 
 **Status:** Phase 0 — Requirements analysis & architecture design (first deliverable).  
 **Target:** Independent, decoder-only Transformer LLM (~50M–100M params initially), trained in stages, with web retrieval, FastAPI inference, Modal GPU training, and GitHub CI/CD.  
-**Location:** Repository root `/root` (not yet a git repo — initialize in Phase 0).
+**Location:** Repository root `/root` (not yet a git repo — initialize in Phase 0).  
+**Model name:** TIKSHA (TIK = small yet efficient; SHA = the binary stuff).
 
 ---
 
@@ -163,7 +164,7 @@ At seq = 2,048, heads = 12: **~100 MB per batch item** fp16 (before backward). W
 | Stage | Purpose | Candidate sources (license) | Size cap | Notes |
 |---|---|---|---|---|
 | 1 Pretraining | English grammar, vocab, context | TinyStories (MIT), Project Gutenberg (PD), Wikipedia sample (CC-SA), Common Pile v0.1 wikimedia (CC-BY-SA / PD), OpenWebText sample (check) | ≤ 500M tokens initially | Mix of fiction + non-fiction + simple stories |
-| 2 Reasoning | Logic, math, common sense | GSM8K (MIT), MATH (MIT), StrategyQA (CC), LogiQA, Big-Bench-Hard (Apache) | ≤ 500k examples | Structured problems with chain-of-thought style |
+| 2 Reasoning | Logic, math, common sense | GSM8K (MIT), MATH (MIT), StrategyQA (CC-BY-4.0), BIG-Bench Hard (MIT), TheoremQA (MIT), AQuA-RAT (Apache-2.0) | ≤ 500k examples | Structured problems with chain-of-thought style |
 | 3 Instruction FT | Follow instructions, chat | OpenAssistant/oasst1 (Apache-2.0), Dolly-15k (Databricks permissive), FLAN collection (CC) | ≤ 200k examples | Conversational (user/assistant) format |
 | 4 Programming | Concepts, code logic (not syntax memorization) | Small permissive samples: Python docs (BSD), StackExchange snippets where license permits, synthetic concept explanations | ≤ 100k examples | Explanation-focused, not code completion at scale |
 | 5 Reading comprehension | Context understanding | SQuAD (CC), QuAC, RACE sample | ≤ 200k examples | QA over provided passages |
