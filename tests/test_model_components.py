@@ -110,6 +110,22 @@ def test_stage2_reasoning_sources_registered():
         assert s.license, f"{s.name} has no license declared"
 
 
+def test_stage4_programming_sources_are_logic_not_syntax():
+    """Stage 4 uses coding logic / problem solving data in English, not raw
+    language syntax. No source should train on code syntax."""
+    sources = {s.name: s for s in get_stage_sources(4)}
+    expected = {"code-contests", "logicpro"}
+    assert expected.issubset(sources), f"missing sources: {expected - sources}"
+
+    for name in expected:
+        src = sources[name]
+        assert src.license, f"{name} has no license declared"
+        # text_field must reference English prose (description/content), not raw code.
+        assert src.text_field in {"description", "content"}, (
+            f"{name} text_field={src.text_field!r} must be English prose, not code syntax"
+        )
+
+
 # ---------------------------------------------------------------------------
 # Embeddings
 # ---------------------------------------------------------------------------

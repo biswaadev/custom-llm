@@ -166,7 +166,7 @@ At seq = 2,048, heads = 12: **~100 MB per batch item** fp16 (before backward). W
 | 1 Pretraining | English grammar, vocab, context | TinyStories (MIT), Project Gutenberg (PD), Wikipedia sample (CC-SA), Common Pile v0.1 wikimedia (CC-BY-SA / PD), OpenWebText sample (check) | ≤ 500M tokens initially | Mix of fiction + non-fiction + simple stories |
 | 2 Reasoning | Logic, math, common sense | GSM8K (MIT), MATH (MIT), StrategyQA (CC-BY-4.0), BIG-Bench Hard (MIT), TheoremQA (MIT), AQuA-RAT (Apache-2.0) | ≤ 500k examples | Structured problems with chain-of-thought style |
 | 3 Instruction FT | Follow instructions, chat | OpenAssistant/oasst1 (Apache-2.0), Dolly-15k (Databricks permissive), FLAN collection (CC) | ≤ 200k examples | Conversational (user/assistant) format |
-| 4 Programming | Concepts, code logic (not syntax memorization) | Small permissive samples: Python docs (BSD), StackExchange snippets where license permits, synthetic concept explanations | ≤ 100k examples | Explanation-focused, not code completion at scale |
+| 4 Programming | Concepts, code logic (not syntax memorization) | CodeContests (CC-BY-4.0), LogicPro (Apache-2.0) | ≤ 100k examples | English problem statements + reasoning chains, not code completion |
 | 5 Reading comprehension | Context understanding | SQuAD (CC), QuAC, RACE sample | ≤ 200k examples | QA over provided passages |
 
 > Licenses must be re-verified at download time; scripts log the license of each source. If a source license is unclear, it is excluded.

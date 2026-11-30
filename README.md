@@ -30,6 +30,7 @@ Training data is drawn exclusively from high-quality, openly licensed repositori
 - **Wikipedia** (CC-BY-SA) — clean encyclopedic English
 - **Common Pile v0.1 wikimedia** (CC-BY-SA / public domain) — large, diverse openly licensed text for linguistic quality and reduced bias
 - Stage 2+ reasoning sources (GSM8K, MATH, StrategyQA, BIG-Bench Hard, TheoremQA, AQuA-RAT) for math and logic
+- Stage 4 coding logic sources (CodeContests, LogicPro) for English problem-solving and algorithmic logic — not language syntax
 
 See PROJECT_DESIGN.md §4 for the full dataset strategy and license audit policy.
 

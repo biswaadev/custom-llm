@@ -151,12 +151,27 @@ INSTRUCTION_SOURCES: list[DataSource] = [
 # taught through documentation at inference time. This stage covers general
 # code-logic and problem-solving concepts rather than rote syntax.
 PROGRAMMING_SOURCES: list[DataSource] = [
+    # CodeContests — competitive programming problem statements in English
+    # (CC BY 4.0). The `description` field is the natural-language problem
+    # statement, which teaches problem decomposition and algorithmic logic
+    # without requiring the model to memorize any language syntax.
     DataSource(
-        name="python-concepts",
-        url="codeparrot/github-code-clean",
-        license="mit",
-        max_items=30_000,
-        text_field="code",
+        name="code-contests",
+        url="deepmind/code_contests",
+        license="CC-BY-4.0",
+        max_items=10_000,
+        text_field="description",
+        split="train",
+    ),
+    # LogicPro — program-guided logical reasoning on LeetCode-style algorithm
+    # problems (Apache-2.0). Provides English reasoning chains that model how
+    # to work through a coding problem step by step.
+    DataSource(
+        name="logicpro",
+        url="jiangjin/LogicPro",
+        license="Apache-2.0",
+        max_items=20_000,
+        text_field="content",
         split="train",
     ),
 ]
