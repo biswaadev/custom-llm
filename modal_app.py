@@ -138,8 +138,8 @@ def prepare_data(stage: int = 1):
         "/checkpoints": checkpoints_vol,
         "/datasets": datasets_vol,
     },
-    gpu=lambda: _resolve_gpu(None),  # resolved at call time via env / default T4
-    timeout=lambda: int(os.environ.get("LLM_MAX_MINUTES", str(DEFAULT_MAX_MINUTES))) * 60,
+    gpu=_resolve_gpu(None),  # resolved at import time via LLM_GPU env / default T4
+    timeout=int(os.environ.get("LLM_MAX_MINUTES", str(DEFAULT_MAX_MINUTES))) * 60,
     secrets=[modal_secret],
 )
 def train(
