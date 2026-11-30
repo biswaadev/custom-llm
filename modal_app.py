@@ -52,8 +52,9 @@ image = (
         "beautifulsoup4>=4.12.0",
     )
     # Add repo on the image so functions can import project modules.
-    .add_local_dir(".", remote_path="/root/custom-llm")
+    # add_local_dir must be the last image call (Modal requirement).
     .workdir("/root/custom-llm")
+    .add_local_dir(".", remote_path="/root/custom-llm")
 )
 
 # Persistent volumes. Survive across deployments/function runs.
