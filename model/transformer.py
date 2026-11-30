@@ -8,7 +8,7 @@ Causal mask is built once per sequence length and reused across blocks.
 from __future__ import annotations
 
 import torch
-import torch.nn as nn
+from torch import nn
 
 from .block import TransformerBlock
 from .config import ModelConfig
@@ -69,7 +69,7 @@ class GPTLikeTransformer(nn.Module):
             logits: (batch, seq_len, vocab_size)
             loss:   scalar or None
         """
-        batch, seq_len = token_ids.shape
+        _batch, seq_len = token_ids.shape
 
         # Build causal mask once if not supplied.
         if mask is None:
@@ -111,7 +111,6 @@ class GPTLikeTransformer(nn.Module):
         generations; a KV cache can be added later for speed.
         """
         self.eval()
-        device = token_ids.device
         generated = token_ids.clone()
 
         for _ in range(max_new_tokens):

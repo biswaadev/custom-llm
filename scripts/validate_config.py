@@ -4,7 +4,6 @@ Run in CI (validate-config job) and locally before training.
 """
 
 import sys
-from pathlib import Path
 
 import yaml
 

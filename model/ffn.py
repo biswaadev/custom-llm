@@ -11,7 +11,7 @@ typically int(2/3 * 4 * d_model) so the parameter count roughly matches a
 from __future__ import annotations
 
 import torch
-import torch.nn as nn
+from torch import nn
 import torch.nn.functional as F
 
 

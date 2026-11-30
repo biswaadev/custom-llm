@@ -5,4 +5,4 @@ Flow: question -> router (needs external info?) -> search provider -> retrieve
 knowledge.
 """
 
-__all__ = ["router", "search", "retrieve", "summarize", "rag"]
+__all__ = ["rag", "retrieve", "router", "search", "summarize"]

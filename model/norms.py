@@ -9,7 +9,7 @@ Both operate on the last dimension (d_model).
 from __future__ import annotations
 
 import torch
-import torch.nn as nn
+from torch import nn
 
 
 class RMSNorm(nn.Module):

@@ -11,7 +11,7 @@ position without a learned position table.
 from __future__ import annotations
 
 import torch
-import torch.nn as nn
+from torch import nn
 import torch.nn.functional as F
 
 from .rope import RotaryEmbedding

@@ -2,4 +2,4 @@
 conversation history. Multiple concurrent requests where resources allow.
 """
 
-__all__ = ["api", "chat", "sampling", "generate"]
+__all__ = ["api", "chat", "generate", "sampling"]

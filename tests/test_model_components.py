@@ -14,7 +14,7 @@ from model.config import ModelConfig
 from model.embeddings import LMHead, TokenEmbedding
 from model.ffn import SwiGLU
 from model.lm_head import causal_cross_entropy
-from model.norms import RMSNorm, LayerNorm, build_norm
+from model.norms import LayerNorm, RMSNorm, build_norm
 from model.rope import RotaryEmbedding
 from model.transformer import GPTLikeTransformer
 
@@ -241,7 +241,7 @@ def test_transformer_no_loss_when_targets_none():
     model = GPTLikeTransformer(cfg)
     model.eval()
     ids = torch.randint(0, cfg.vocab_size, (2, 8))
-    logits, loss = model(ids, targets=None)
+    _logits, loss = model(ids, targets=None)
     assert loss is None
 
 
@@ -267,7 +267,7 @@ def test_training_step_no_nan():
     model = GPTLikeTransformer(cfg)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
     ids = torch.randint(0, cfg.vocab_size, (4, 16))
-    logits, loss = model(ids, targets=ids)
+    _logits, loss = model(ids, targets=ids)
     loss.backward()
     opt.step()
     opt.zero_grad()

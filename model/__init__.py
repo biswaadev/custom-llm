@@ -18,7 +18,7 @@ from .config import ModelConfig
 from .embeddings import LMHead, TokenEmbedding
 from .ffn import SwiGLU
 from .lm_head import causal_cross_entropy, label_smoothed_cross_entropy
-from .norms import RMSNorm, LayerNorm, build_norm
+from .norms import LayerNorm, RMSNorm, build_norm
 from .rope import RotaryEmbedding
 from .transformer import GPTLikeTransformer
 
@@ -27,6 +27,7 @@ __all__ = [
     "GPTLikeTransformer",
     "LMHead",
     "ModelConfig",
+    "LayerNorm",
     "RMSNorm",
     "RotaryEmbedding",
     "SwiGLU",

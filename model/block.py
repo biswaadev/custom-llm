@@ -12,7 +12,7 @@ inside each sub-layer rather than after the residual add.
 from __future__ import annotations
 
 import torch
-import torch.nn as nn
+from torch import nn
 
 from .attention import CausalSelfAttention
 from .ffn import SwiGLU
