@@ -217,7 +217,7 @@ def evaluate(stage: int = 1, checkpoint: str | None = None, config: str = "confi
     timeout=60 * 60,
     secrets=[modal_secret],
 )
-@modal.asgi_app
+@modal.asgi_app()
 def serve():
     """FastAPI inference endpoint.
 

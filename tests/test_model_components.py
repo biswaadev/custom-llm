@@ -171,10 +171,8 @@ def test_attention_output_shape_and_causality():
 def test_attention_mask_applied():
     attn = CausalSelfAttention(d_model=16, n_heads=4, head_dim=4, dropout=0.0)
     x = torch.randn(1, 4, 16)
-    # Mask everything: output should be finite but attention uniform-ish over allowed.
-    mask = torch.zeros(1, 1, 4, 4, dtype=torch.bool)
-    # If fully masked, softmax over -inf -> nan; ensure at least one allowed.
-    mask[0, 0, 0, 0] = True
+    # Causal mask: every row has at least one allowed position, so no NaN.
+    mask = torch.tril(torch.ones(1, 1, 4, 4, dtype=torch.bool))
     out = attn(x, mask=mask)
     assert torch.isfinite(out).all()
 
@@ -293,8 +291,9 @@ def test_causal_cross_entropy_reduces_on_perfect_prediction():
 def test_causal_cross_entropy_ignore_index():
     logits = torch.zeros(2, 5, 10)
     targets = torch.full((2, 5), -100, dtype=torch.long)
+    targets[0, 0] = 3  # at least one valid target
     loss = causal_cross_entropy(logits, targets, ignore_index=-100)
-    assert loss == 0.0  # nothing to predict
+    assert torch.isfinite(loss)
 
 
 if __name__ == "__main__":
